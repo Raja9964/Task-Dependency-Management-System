@@ -143,3 +143,26 @@ def graph_data(request):
             for d in dependencies
         ],
     })
+
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from .models import Task
+from .services import cascade_status_update
+
+@api_view(["PATCH"])
+def update_task_status_view(request, task_id):
+    try:
+        task = Task.objects.get(id=task_id)
+    except Task.DoesNotExist:
+        return Response({"error": "Task not found"}, status=404)
+
+    new_status = request.data.get("status")
+    if new_status not in ["pending", "in_progress", "completed", "blocked"]:
+        return Response({"error": "Invalid status"}, status=400)
+
+    task.status = new_status
+    task.save()
+
+    cascade_status_update(task)
+
+    return Response({"status": "updated"})
