@@ -1,8 +1,8 @@
 import dagre from '@dagrejs/dagre'
 import type { Task } from '../types'
 
-export const NODE_WIDTH = 240
-export const NODE_HEIGHT = 72
+export const NODE_WIDTH = 210
+export const NODE_HEIGHT = 60
 
 export interface LaidOutNode {
   task: Task
@@ -19,7 +19,7 @@ export interface GraphEdge {
 // Edges point from prerequisite to dependent so the graph reads left to right.
 export function layoutGraph(tasks: Task[]): { nodes: LaidOutNode[]; edges: GraphEdge[] } {
   const g = new dagre.graphlib.Graph()
-  g.setGraph({ rankdir: 'LR', nodesep: 28, ranksep: 90, marginx: 20, marginy: 20 })
+  g.setGraph({ rankdir: 'LR', nodesep: 20, ranksep: 60, marginx: 20, marginy: 20 })
   g.setDefaultEdgeLabel(() => ({}))
 
   const ids = new Set(tasks.map((t) => t.id))

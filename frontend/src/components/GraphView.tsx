@@ -57,6 +57,8 @@ export function GraphView({ tasks, selectedId, onSelect }: Props) {
       id: String(task.id),
       type: 'task',
       position: { x, y },
+      width: NODE_WIDTH,
+      height: NODE_HEIGHT,
       data: { task, selected: task.id === selectedId },
       draggable: false,
     }))
@@ -75,7 +77,7 @@ export function GraphView({ tasks, selectedId, onSelect }: Props) {
   }, [tasks, selectedId])
 
   return (
-    <div className="h-[calc(100vh-15rem)] min-h-[480px] overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+    <div className="h-[calc(100vh-18rem)] min-h-[460px] overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -83,7 +85,7 @@ export function GraphView({ tasks, selectedId, onSelect }: Props) {
         onNodeClick={(_, node) => onSelect(Number(node.id))}
         nodesConnectable={false}
         fitView
-        fitViewOptions={{ padding: 0.15 }}
+        fitViewOptions={{ padding: 0.06 }}
         minZoom={0.2}
         proOptions={{ hideAttribution: true }}
       >
