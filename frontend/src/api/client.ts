@@ -1,6 +1,9 @@
 import type { CycleStep } from '../types'
 
-export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8101/api').replace(/\/$/, '')
+export const API_URL =
+  import.meta.env.VITE_API_URL?.replace(/\/$/, '') ?? 'http://localhost:8101/api'
+
+export const DEMO_MODE = import.meta.env.VITE_DEMO === 'true'
 
 export class ApiError extends Error {
   readonly status: number

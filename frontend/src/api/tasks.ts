@@ -1,24 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Task, TaskInput } from '../types'
-import { request } from './client'
+import { demoApi, resetDemoData } from '../demo/api'
+import type { Task, TaskApi, TaskInput } from '../types'
+import { DEMO_MODE, request } from './client'
 
 const TASKS_KEY = ['tasks'] as const
 
-export const tasksApi = {
+const httpApi: TaskApi = {
   list: () => request<Task[]>('/tasks/'),
-  create: (input: TaskInput) =>
-    request<Task>('/tasks/', { method: 'POST', body: JSON.stringify(input) }),
-  update: (id: number, patch: Partial<TaskInput>) =>
+  create: (input) => request<Task>('/tasks/', { method: 'POST', body: JSON.stringify(input) }),
+  update: (id, patch) =>
     request<Task>(`/tasks/${id}/`, { method: 'PATCH', body: JSON.stringify(patch) }),
-  remove: (id: number) => request<void>(`/tasks/${id}/`, { method: 'DELETE' }),
-  addDependency: (id: number, dependsOnId: number) =>
+  remove: (id) => request<void>(`/tasks/${id}/`, { method: 'DELETE' }),
+  addDependency: (id, dependsOnId) =>
     request<Task>(`/tasks/${id}/dependencies/`, {
       method: 'POST',
       body: JSON.stringify({ depends_on_id: dependsOnId }),
     }),
-  removeDependency: (id: number, dependsOnId: number) =>
+  removeDependency: (id, dependsOnId) =>
     request<void>(`/tasks/${id}/dependencies/${dependsOnId}/`, { method: 'DELETE' }),
 }
+
+// The static GitHub Pages build has no server, so it runs the API in the browser instead.
+export const tasksApi: TaskApi = DEMO_MODE ? demoApi : httpApi
 
 export function useTasks() {
   return useQuery({ queryKey: TASKS_KEY, queryFn: tasksApi.list })
@@ -51,3 +54,5 @@ export const useRemoveDependency = () =>
   useTaskMutation(({ id, dependsOnId }: { id: number; dependsOnId: number }) =>
     tasksApi.removeDependency(id, dependsOnId),
   )
+
+export const useResetDemo = () => useTaskMutation<void, void>(resetDemoData)

@@ -21,3 +21,13 @@ export interface CycleStep {
   id: number
   title: string
 }
+
+// Implemented by the HTTP client and by the in-browser demo backend.
+export interface TaskApi {
+  list(): Promise<Task[]>
+  create(input: TaskInput): Promise<Task>
+  update(id: number, patch: Partial<TaskInput>): Promise<Task>
+  remove(id: number): Promise<void>
+  addDependency(id: number, dependsOnId: number): Promise<Task>
+  removeDependency(id: number, dependsOnId: number): Promise<void>
+}
