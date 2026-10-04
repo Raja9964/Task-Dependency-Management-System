@@ -2,8 +2,10 @@ import clsx from 'clsx'
 import { KanbanSquare, List, Network, Plus } from 'lucide-react'
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
+import { DEMO_MODE } from './api/client'
 import { useCreateTask, useTasks } from './api/tasks'
 import { BoardView } from './components/BoardView'
+import { DemoBanner } from './components/DemoBanner'
 import { Modal } from './components/Modal'
 import { TaskForm } from './components/TaskForm'
 import { TaskPanel } from './components/TaskPanel'
@@ -78,6 +80,8 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
+      {DEMO_MODE && <DemoBanner onReset={() => setSelectedId(null)} />}
+
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-4 sm:px-6">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-8" />
@@ -124,7 +128,13 @@ export default function App() {
           <div className="rounded-xl bg-white p-12 text-center ring-1 ring-slate-200">
             <p className="font-medium">No tasks yet</p>
             <p className="mt-1 text-sm text-slate-500">
-              Create one, or run <code>python manage.py seed_demo</code> to load sample data.
+              {DEMO_MODE ? (
+                'Create one, or reset the demo data to bring back the sample project.'
+              ) : (
+                <>
+                  Create one, or run <code>python manage.py seed_demo</code> to load sample data.
+                </>
+              )}
             </p>
           </div>
         ) : view === 'graph' ? (
