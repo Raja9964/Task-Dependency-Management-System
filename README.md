@@ -1,143 +1,197 @@
-# Task-Dependency-Management-System
-Task dependency manager with circular dependency detection and graph visualization.
+# TaskWeave
 
-A full-stack task dependency management system built with **Django** and **React**, designed to manage tasks with dependencies, automatically detect circular dependencies, update task statuses, and visualize relationships using a dependency graph.
+Plan work as a dependency graph: TaskWeave blocks circular dependencies, keeps task statuses in
+sync with their prerequisites, and draws the whole plan as an interactive graph.
 
----
+[![CI](https://github.com/Raja9964/TaskWeave/actions/workflows/ci.yml/badge.svg)](https://github.com/Raja9964/TaskWeave/actions/workflows/ci.yml)
 
-##  Features
+![Dependency graph](docs/screenshots/graph.png)
 
-- Create, view, update, and delete tasks
-- Add dependencies between tasks
-- Detect and prevent circular dependencies using DFS
-- Automatically update task status based on dependency completion
-- Visualize task dependencies as an interactive graph
-- Clean and simple UI built with React and Tailwind CSS
-- RESTful API backend built with Django REST Framework
-- Data persistence using MySQL
-- Admin panel for backend data inspection
+| Task list | Cycle rejected with the full path |
+| --- | --- |
+| ![Task list](docs/screenshots/list.png) | ![Cycle error](docs/screenshots/cycle-error.png) |
 
----
+![Board](docs/screenshots/board.png)
 
-##  Tech Stack
+## Features
 
-### Backend
-- Python
-- Django
-- Django REST Framework
-- MySQL
+- Create, edit and delete tasks from a list view, a status board or the graph.
+- Add and remove dependencies. A dependency that would create a cycle is rejected, and the UI
+  shows the exact loop, for example
+  `Model staging layer in dbt -> Build customer 360 dashboard -> Add data quality checks -> Model staging layer in dbt`.
+- Automatic status updates: a task is `blocked` while any dependency is unfinished and returns to
+  `pending` when the last one completes. Completed tasks are never downgraded automatically.
+- Interactive dependency graph (React Flow with dagre auto-layout), nodes colored by status and
+  animated edges where a prerequisite is still open.
+- REST API with clear 400/404/409 errors, a demo data seeder and the Django admin.
 
-### Frontend
-- React (Functional Components + Hooks)
-- Tailwind CSS
-- HTML5 / CSS3
-- JavaScript (ES6+)
+## Tech stack
 
----
+| Layer | Tools |
+| --- | --- |
+| Backend | Python 3.10+, Django 5.2 LTS, Django REST Framework, SQLite or MySQL |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, React Flow, dagre |
+| Quality | Django test runner, Vitest and Testing Library, Ruff, Oxlint, GitHub Actions |
 
-## Project Structure
+## Architecture
 
-```text
-task-dependency-management-system/
-├── backend/
-│   ├── backend/
-│   │   ├── settings.py
-│   │   ├── urls.py
-│   │   └── wsgi.py
-│   ├── tasks/
-│   │   ├── models.py
-│   │   ├── views.py
-│   │   ├── services.py
-│   │   ├── urls.py
-│   │   └── migrations/
-│   └── manage.py
-│
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── TaskList.js
-│   │   │   ├── DependencyForm.js
-│   │   │   └── DependencyGraph.js
-│   │   └── App.js
-│   └── package.json
-│
-├── README.md
-└── DECISIONS.md
+```mermaid
+flowchart LR
+    subgraph Browser
+        UI["React app<br/>list / board / graph"] --> RQ["TanStack Query cache"]
+    end
+    RQ -- "JSON over HTTP" --> API["DRF TaskViewSet"]
+    API --> SVC["services.py<br/>cycle check, status cascade"]
+    SVC --> ORM["Django ORM"]
+    ORM --> DB[("SQLite or MySQL")]
 ```
 
+Views only validate input and shape responses. All rules live in `backend/tasks/services.py`,
+and every write that can affect readiness runs inside a transaction.
 
----
+## How cycle detection works
 
-##  Setup Instructions
+Adding "A depends on B" is only safe if B cannot already reach A. The service loads all edges in
+one query, runs a breadth-first search from B and records each node's parent. If the search
+reaches A, the parent chain gives the existing path from B to A; adding A in front closes the loop
+`A -> B -> ... -> A`. The API returns that path with task titles, and the database enforces
+unique, non-self-referencing edges as a second line of defense.
 
-### Prerequisites
-- Python 3.10+
-- Node.js (LTS)
-- MySQL
-- Git
+More detail, including the status rules and trade-offs, is in
+[docs/design-decisions.md](docs/design-decisions.md).
 
----
+## Project structure
 
-###  Backend Setup
+```text
+.
+├── backend/
+│   ├── backend/            Django project settings and root URLs
+│   └── tasks/
+│       ├── models.py       Task and TaskDependency (with DB constraints)
+│       ├── services.py     Cycle detection and status propagation
+│       ├── serializers.py
+│       ├── views.py        TaskViewSet, graph and health endpoints
+│       ├── management/commands/seed_demo.py
+│       └── tests/          Service and API tests
+├── frontend/
+│   └── src/
+│       ├── api/            Fetch client and TanStack Query hooks
+│       ├── components/     List, board, graph, task panel, dependency editor
+│       └── lib/            Status metadata and graph layout
+├── docs/                   Design decisions and screenshots
+├── requirements.txt        Runtime dependencies (pinned)
+├── requirements-dev.txt    Adds Ruff
+└── requirements-mysql.txt  Adds the MySQL driver
+```
+
+## Getting started
+
+Prerequisites: Python 3.10 or newer and Node.js 20.19 or newer (CI uses Node 24).
+
+### Backend (http://localhost:8101)
+
+macOS / Linux:
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp backend/.env.example backend/.env
 cd backend
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-
-
-Configure MySQL in settings.py, then run:
 python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
+python manage.py seed_demo        # optional sample project
+python manage.py runserver 8101
+```
 
-Backend runs at:
-http://127.0.0.1:8000
+Windows (PowerShell):
 
-Health check:
-http://127.0.0.1:8000/api/health/
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+Copy-Item backend\.env.example backend\.env
+cd backend
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver 8101
+```
 
-Frontend Setup
+To use MySQL instead of SQLite, install `requirements-mysql.txt`, create the database and set
+`DB_ENGINE=mysql` plus the `DB_*` values in `backend/.env`.
+
+### Frontend (http://localhost:5101)
+
+```bash
 cd frontend
 npm install
-npm start
+cp .env.example .env              # Windows: Copy-Item .env.example .env
+npm run dev
+```
 
-Frontend runs at:
-http://localhost:3000
+## Configuration
 
-Django Admin
-Access admin panel at:
-http://127.0.0.1:8000/admin/
+Backend variables are read from the environment or `backend/.env`.
 
-Use the superuser credentials created earlier to:
+| Variable | Default | Description |
+| --- | --- | --- |
+| `DEBUG` | `false` | Enables debug mode and the browsable API |
+| `SECRET_KEY` | none | Required when `DEBUG` is off |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated host names |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5101,http://127.0.0.1:5101` | Origins allowed to call the API |
+| `DB_ENGINE` | `sqlite` | `sqlite` or `mysql` |
+| `DB_NAME` | `backend/db.sqlite3` / `taskweave` | SQLite file path or MySQL database name |
+| `DB_USER`, `DB_PASSWORD` | `root`, empty | MySQL credentials |
+| `DB_HOST`, `DB_PORT` | `127.0.0.1`, `3306` | MySQL server |
+| `VITE_API_URL` (frontend) | `http://localhost:8101/api` | API base URL used by the React app |
 
-View tasks
-Inspect dependencies
-Debug backend data
+## API reference
 
-Data Flow Overview
+All endpoints are under `/api/` and exchange JSON.
 
-Frontend sends API requests to Django backend
-Django validates logic (including cycle detection)
-Data is stored in MySQL
-Frontend fetches updated data and re-renders UI
-Dependency graph reflects latest task relationships
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/health/` | Liveness check |
+| `GET` | `/tasks/` | List tasks with `dependencies` and `dependents` ids |
+| `POST` | `/tasks/` | Create a task (`title`, `description`, `status`) |
+| `GET` | `/tasks/{id}/` | Retrieve a task |
+| `PUT` / `PATCH` | `/tasks/{id}/` | Update a task; status changes cascade to dependents |
+| `DELETE` | `/tasks/{id}/` | Delete a task and re-evaluate its dependents |
+| `POST` | `/tasks/{id}/dependencies/` | Add a dependency: `{"depends_on_id": 3}` |
+| `DELETE` | `/tasks/{id}/dependencies/{depends_on_id}/` | Remove a dependency |
+| `GET` | `/graph/` | Nodes (`id`, `title`, `status`) and edges (`task`, `depends_on`) |
 
-Circular Dependency Detection
-Implemented using Depth-First Search (DFS)
-When adding a dependency, backend checks if it creates a cycle
-If a cycle is detected, the request is rejected with the exact cycle path
-Example:
-A → B → C → A
+A rejected cycle returns `400`:
 
-Dependency Graph
+```json
+{
+  "detail": "Adding this dependency would create a cycle: Extract → Load → Transform → Extract",
+  "cycle": [
+    {"id": 1, "title": "Extract"},
+    {"id": 3, "title": "Load"},
+    {"id": 2, "title": "Transform"},
+    {"id": 1, "title": "Extract"}
+  ]
+}
+```
 
-Built without external graph libraries
-Uses SVG/Canvas rendering
-Nodes represent tasks
-Edges represent dependencies
-Node colors indicate task status:
-Pending (gray)
-In Progress (blue)
-Completed (green)
+Other errors: `404` for unknown or malformed ids, `409` for a duplicate dependency, `400` with
+field messages for invalid input (for example completing a task whose dependencies are unfinished).
+
+## Testing
+
+```bash
+cd backend && python manage.py test        # 52 tests: cycles, status rules, API, seeding
+ruff check backend                         # from the repository root
+
+cd frontend
+npm run lint
+npm test
+npm run build
+```
+
+GitHub Actions runs the backend suite on Python 3.10 and 3.12 and lints, tests and builds the
+frontend on every push and pull request.
+
+## License
+
+[MIT](LICENSE)
