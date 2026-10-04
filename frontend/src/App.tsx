@@ -89,7 +89,7 @@ export default function App() {
             <h1 className="text-lg leading-tight font-semibold">TaskWeave</h1>
             <p className="text-xs text-slate-500">Plan work as a dependency graph</p>
           </div>
-          <button onClick={() => setCreating(true)} className="btn-primary ml-auto">
+          <button onClick={() => setCreating(true)} className="btn-primary ml-auto shrink-0">
             <Plus className="size-4" />
             New task
           </button>

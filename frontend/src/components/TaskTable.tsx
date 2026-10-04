@@ -13,13 +13,13 @@ export function TaskTable({ tasks, selectedId, onSelect }: Props) {
 
   return (
     <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-      <table className="w-full text-left text-sm">
+      <table className="w-full table-fixed text-left text-sm">
         <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">
           <tr>
             <th className="px-4 py-3">Task</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="hidden px-4 py-3 md:table-cell">Depends on</th>
-            <th className="hidden px-4 py-3 text-right lg:table-cell">Required by</th>
+            <th className="hidden w-36 px-4 py-3 sm:table-cell">Status</th>
+            <th className="hidden w-[34%] px-4 py-3 md:table-cell">Depends on</th>
+            <th className="hidden w-32 px-4 py-3 text-right lg:table-cell">Required by</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -32,13 +32,16 @@ export function TaskTable({ tasks, selectedId, onSelect }: Props) {
                 selectedId === task.id && 'bg-indigo-50/60 hover:bg-indigo-50/60',
               )}
             >
-              <td className="max-w-md px-4 py-3">
-                <p className="font-medium text-slate-900">{task.title}</p>
+              <td className="px-4 py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-medium text-slate-900">{task.title}</p>
+                  <StatusBadge status={task.status} className="shrink-0 sm:hidden" />
+                </div>
                 {task.description && (
                   <p className="mt-0.5 truncate text-slate-500">{task.description}</p>
                 )}
               </td>
-              <td className="px-4 py-3">
+              <td className="hidden px-4 py-3 sm:table-cell">
                 <StatusBadge status={task.status} />
               </td>
               <td className="hidden px-4 py-3 md:table-cell">

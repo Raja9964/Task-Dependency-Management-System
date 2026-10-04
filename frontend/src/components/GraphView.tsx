@@ -77,7 +77,7 @@ export function GraphView({ tasks, selectedId, onSelect }: Props) {
   }, [tasks, selectedId])
 
   return (
-    <div className="h-[calc(100vh-18rem)] min-h-[460px] overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+    <div className="h-[calc(100vh-18rem)] min-h-[460px] overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200 max-sm:h-96 max-sm:min-h-0">
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -92,19 +92,22 @@ export function GraphView({ tasks, selectedId, onSelect }: Props) {
         <Background gap={20} color="#e2e8f0" />
         <Controls showInteractive={false} />
         <MiniMap
+          className="max-sm:hidden"
           pannable
           zoomable
           nodeColor={(node) => STATUS_META[(node as TaskNodeType).data.task.status].color}
         />
         <Panel position="top-left">
-          <div className="flex flex-wrap gap-3 rounded-lg bg-white/90 px-3 py-2 text-xs text-slate-600 shadow-sm ring-1 ring-slate-200 backdrop-blur">
+          <div className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-white/90 px-3 py-2 text-xs text-slate-600 shadow-sm ring-1 ring-slate-200 backdrop-blur">
             {STATUS_ORDER.map((s) => (
               <span key={s} className="inline-flex items-center gap-1.5">
                 <span className="size-2 rounded-full" style={{ background: STATUS_META[s].color }} />
                 {STATUS_META[s].label}
               </span>
             ))}
-            <span className="text-slate-400">Arrows point from a prerequisite to the task that needs it</span>
+            <span className="hidden text-slate-400 sm:inline">
+              Arrows point from a prerequisite to the task that needs it
+            </span>
           </div>
         </Panel>
       </ReactFlow>
