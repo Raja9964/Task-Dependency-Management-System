@@ -68,6 +68,26 @@ invalidates the task list, because one change can ripple through the statuses of
 the server is the source of truth for that. The graph view uses React Flow with a dagre layout
 (left to right, prerequisites first) and is lazy-loaded so the list view does not pay for it.
 
+## 7. A live demo without a server
+
+GitHub Pages only hosts static files, and a demo that first needs Django running is one few people
+will try. The Pages build therefore runs the API in the browser:
+
+- The query hooks talk to a single `TaskApi` interface. The default build implements it with
+  `fetch`; building with `VITE_DEMO=true` swaps in `frontend/src/demo/`, so the list, board,
+  graph and task panel never know which one they are using.
+- `demo/services.ts` is a direct port of `services.py`, and `demo/server.ts` mirrors the viewset
+  and serializer: the same validation messages, the same 400/404/409 responses and the same cycle
+  payload.
+- State is one JSON document in localStorage. Each write loads it, changes a copy and saves only if
+  nothing threw, which plays the role of `transaction.atomic`. Ids keep counting up after deletes,
+  as they do in the database.
+
+**Trade-off:** the rules now exist twice. To catch drift, the backend test cases are ported to
+Vitest and run against the port, including a check that the seeded project matches what
+`seed_demo` creates, and the Pages workflow runs them before every deploy. A rule change still has
+to be made in both places.
+
 ## Known limitations
 
 - There is no authentication; the API is meant for a single user or a trusted network.
