@@ -15,7 +15,6 @@ def remove_invalid_dependencies(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("tasks", "0001_initial"),
     ]
