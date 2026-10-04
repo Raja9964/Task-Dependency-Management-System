@@ -80,7 +80,7 @@ export default function App() {
     <div className="min-h-screen">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-4 sm:px-6">
-          <img src="/favicon.svg" alt="" className="size-8" />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-8" />
           <div>
             <h1 className="text-lg leading-tight font-semibold">TaskWeave</h1>
             <p className="text-xs text-slate-500">Plan work as a dependency graph</p>
