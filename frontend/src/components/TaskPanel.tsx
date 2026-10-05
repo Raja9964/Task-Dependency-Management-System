@@ -88,7 +88,7 @@ export function TaskPanel({ task, tasks, onSelect, onClose }: Props) {
           )}
         </section>
 
-        <DependencyEditor task={task} tasks={tasks} onSelect={onSelect} />
+        <DependencyEditor key={task.id} task={task} tasks={tasks} onSelect={onSelect} />
 
         <section className="space-y-2">
           <h3 className="section-title">Required by</h3>
